@@ -5,8 +5,8 @@ body::after {
   position: fixed;
   z-index: 1080;
   width: min(390px, 45vw);
-  aspect-ratio: 740 / 423;
-  background: url("../abstract-blood-stain-spill-splatter-texture-background_1017-33316.png") center / contain no-repeat;
+  aspect-ratio: 2944 / 2746;
+  background: url("../Blood-Splatter-PNG-HD-Quality.png") center / contain no-repeat;
   content: "";
   opacity: 0.72;
   pointer-events: none;

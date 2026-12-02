@@ -22,7 +22,7 @@ function updateSoundtrackButton() {
     "aria-label",
     soundtrackEnabled ? "Turn soundtrack off" : "Turn soundtrack on"
   );
-  soundtrackLabel.textContent = soundtrackEnabled ? "Soundtrack on" : "Soundtrack off";
+  soundtrackLabel.textContent = soundtrackEnabled ? "Music on" : "Play soundtrack";
   soundtrackToggle.classList.toggle("is-on", soundtrackEnabled);
 }
 
@@ -114,6 +114,7 @@ soundtrackToggle.addEventListener("click", async () => {
   try {
     const playback = soundtrack.play();
     await prepareAudioOutput();
+    if (gainNode) soundtrack.volume = 1;
     await playback;
     soundtrackEnabled = true;
     updateSoundtrackButton();

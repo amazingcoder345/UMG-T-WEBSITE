@@ -9,48 +9,17 @@ const activeVideos = new Set();
 let soundtrackEnabled = false;
 let fadeFrame = 0;
 let fadeVersion = 0;
-let audioContext;
-let gainNode;
-let gainRampStart = 0;
-let gainRampEnd = 0;
-let gainRampFrom = 0;
-let gainRampTo = 0;
+let soundtrackStartPromise;
 
 function updateSoundtrackButton() {
   soundtrackToggle.setAttribute("aria-pressed", String(soundtrackEnabled));
-  soundtrackToggle.setAttribute(
-    "aria-label",
-    soundtrackEnabled ? "Turn soundtrack off" : "Turn soundtrack on"
-  );
+  soundtrackToggle.setAttribute("aria-label", soundtrackEnabled ? "Turn soundtrack off" : "Play soundtrack");
   soundtrackLabel.textContent = soundtrackEnabled ? "Music on" : "Play soundtrack";
   soundtrackToggle.classList.toggle("is-on", soundtrackEnabled);
 }
 
 function fadeSoundtrackTo(target, pauseWhenSilent = false) {
   const version = ++fadeVersion;
-  const durationSeconds = fadeDuration / 1000;
-
-  if (gainNode) {
-    const now = audioContext.currentTime;
-    const progress = gainRampEnd > gainRampStart
-      ? Math.min((now - gainRampStart) / (gainRampEnd - gainRampStart), 1)
-      : 1;
-    const currentGain = gainRampFrom + (gainRampTo - gainRampFrom) * progress;
-    gainNode.gain.cancelScheduledValues(now);
-    gainNode.gain.setValueAtTime(currentGain, now);
-    gainNode.gain.linearRampToValueAtTime(target, now + durationSeconds);
-    gainRampStart = now;
-    gainRampEnd = now + durationSeconds;
-    gainRampFrom = currentGain;
-    gainRampTo = target;
-    if (pauseWhenSilent) {
-      window.setTimeout(() => {
-        if (version === fadeVersion && !soundtrackEnabled) soundtrack.pause();
-      }, fadeDuration + 25);
-    }
-    return;
-  }
-
   window.cancelAnimationFrame(fadeFrame);
   const startVolume = soundtrack.volume;
   const startTime = performance.now();
@@ -69,9 +38,7 @@ function fadeSoundtrackTo(target, pauseWhenSilent = false) {
 }
 
 function refreshSoundtrackVolume() {
-  if (soundtrackEnabled) {
-    fadeSoundtrackTo(activeVideos.size ? 0 : soundtrackVolume);
-  }
+  if (soundtrackEnabled) fadeSoundtrackTo(activeVideos.size ? 0 : soundtrackVolume);
 }
 
 function setVideoPlaying(video, isPlaying) {
@@ -83,23 +50,42 @@ function setVideoPlaying(video, isPlaying) {
   refreshSoundtrackVolume();
 }
 
-async function prepareAudioOutput() {
-  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextConstructor) return;
+function startSoundtrack() {
+  if (soundtrackEnabled) return Promise.resolve(true);
+  if (soundtrackStartPromise) return soundtrackStartPromise;
 
-  if (!audioContext) {
-    audioContext = new AudioContextConstructor();
-    const source = audioContext.createMediaElementSource(soundtrack);
-    gainNode = audioContext.createGain();
-    gainNode.gain.value = 0;
-    source.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-  }
+  soundtrack.volume = 0;
+  soundtrackLabel.textContent = "Starting soundtrack...";
+  soundtrackStartPromise = soundtrack.play()
+    .then(() => {
+      soundtrackEnabled = true;
+      updateSoundtrackButton();
+      refreshSoundtrackVolume();
+      document.removeEventListener("pointerdown", startAfterInteraction, true);
+      document.removeEventListener("keydown", startAfterInteraction, true);
+      return true;
+    })
+    .catch((error) => {
+      updateSoundtrackButton();
+      soundtrackLabel.textContent = "Tap anywhere to start music";
+      if (error.name !== "NotAllowedError") {
+        console.error("Could not start the soundtrack.", error);
+      }
+      return false;
+    })
+    .finally(() => {
+      soundtrackStartPromise = null;
+    });
 
-  if (audioContext.state === "suspended") await audioContext.resume();
+  return soundtrackStartPromise;
 }
 
-soundtrackToggle.addEventListener("click", async () => {
+function startAfterInteraction(event) {
+  if (soundtrackToggle.contains(event.target)) return;
+  void startSoundtrack();
+}
+
+soundtrackToggle.addEventListener("click", () => {
   if (soundtrackEnabled) {
     soundtrackEnabled = false;
     updateSoundtrackButton();
@@ -107,34 +93,21 @@ soundtrackToggle.addEventListener("click", async () => {
     return;
   }
 
-  soundtrackToggle.disabled = true;
-  soundtrackLabel.textContent = "Starting soundtrack...";
-  soundtrack.volume = 0;
-
-  try {
-    const playback = soundtrack.play();
-    await prepareAudioOutput();
-    if (gainNode) soundtrack.volume = 1;
-    await playback;
-    soundtrackEnabled = true;
-    updateSoundtrackButton();
-    refreshSoundtrackVolume();
-  } catch (error) {
-    soundtrackEnabled = false;
-    updateSoundtrackButton();
-    soundtrackLabel.textContent = "Soundtrack unavailable";
-    console.error("Could not start the soundtrack.", error);
-  } finally {
-    soundtrackToggle.disabled = false;
-  }
+  void startSoundtrack();
 });
 
 soundtrack.addEventListener("error", () => {
   soundtrackEnabled = false;
   updateSoundtrackButton();
   soundtrackLabel.textContent = "Soundtrack unavailable";
+  document.removeEventListener("pointerdown", startAfterInteraction, true);
+  document.removeEventListener("keydown", startAfterInteraction, true);
   console.error("The soundtrack file could not be loaded.", soundtrack.error);
 });
+
+document.addEventListener("pointerdown", startAfterInteraction, true);
+document.addEventListener("keydown", startAfterInteraction, true);
+void startSoundtrack();
 
 document.querySelectorAll("video[data-audio-aware]").forEach((video) => {
   video.addEventListener("play", () => setVideoPlaying(video, true));

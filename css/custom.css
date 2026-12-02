@@ -8,7 +8,7 @@ body::after {
   height: 150px;
   background: url("../UMGRWiki%20(1).png") center / contain no-repeat;
   content: "";
-  opacity: 0.3;
+  opacity: 0.38;
   pointer-events: none;
 }
 

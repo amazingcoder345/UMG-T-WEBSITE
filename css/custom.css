@@ -6,7 +6,7 @@ body::after {
   z-index: 1080;
   width: 150px;
   height: 150px;
-  background: url("../UMGRWiki%20(1).png") center / contain no-repeat;
+  background: url("../blood-stain.avif") center / contain no-repeat;
   content: "";
   opacity: 0.38;
   pointer-events: none;

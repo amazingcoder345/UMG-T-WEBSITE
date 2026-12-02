@@ -4,24 +4,24 @@ body::before,
 body::after {
   position: fixed;
   z-index: 1080;
-  width: 150px;
-  height: 150px;
-  background: url("../blood-stain.avif") center / contain no-repeat;
+  width: min(390px, 45vw);
+  aspect-ratio: 740 / 423;
+  background: url("../abstract-blood-stain-spill-splatter-texture-background_1017-33316.png") center / contain no-repeat;
   content: "";
-  opacity: 0.38;
+  opacity: 0.72;
   pointer-events: none;
 }
 
 body::before {
-  top: -45px;
-  left: -45px;
-  transform: rotate(-18deg);
+  top: -62px;
+  right: -78px;
+  transform: rotate(24deg);
 }
 
 body::after {
-  right: -45px;
-  bottom: -45px;
-  transform: rotate(162deg);
+  bottom: -62px;
+  left: -78px;
+  transform: rotate(204deg);
 }
 
 .soundtrack-toggle {
@@ -38,17 +38,16 @@ body::after {
 @media (max-width: 575.98px) {
   body::before,
   body::after {
-    width: 105px;
-    height: 105px;
+    width: min(280px, 70vw);
   }
 
   body::before {
-    top: -32px;
-    left: -32px;
+    top: -45px;
+    right: -56px;
   }
 
   body::after {
-    right: -32px;
-    bottom: -32px;
+    bottom: -45px;
+    left: -56px;
   }
 }
